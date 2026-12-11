@@ -48,20 +48,26 @@ namespace PokePet
     {
         public int Id;
         public string Name;
+        public string Family;
         public string MoveName;
         public ParticleKind SpecialParticle;
         public Color AccentColor;
+        public int[] EvolvesTo;
+        public int EvolveLevel;
         public string[] PetLines;
         public string[] IdleLines;
         public string[] SpecialLines;
 
-        public PokemonSpecies(int id, string name, string moveName, ParticleKind specialParticle, Color accentColor, string[] petLines, string[] idleLines, string[] specialLines)
+        public PokemonSpecies(int id, string name, string family, string moveName, ParticleKind specialParticle, Color accentColor, int[] evolvesTo, int evolveLevel, string[] petLines, string[] idleLines, string[] specialLines)
         {
             Id = id;
             Name = name;
+            Family = family;
             MoveName = moveName;
             SpecialParticle = specialParticle;
             AccentColor = accentColor;
+            EvolvesTo = evolvesTo ?? new int[0];
+            EvolveLevel = evolveLevel;
             PetLines = petLines;
             IdleLines = idleLines;
             SpecialLines = specialLines;
@@ -226,6 +232,19 @@ namespace PokePet
                 { 392.00, 160, 0.45 }
             });
         }
+
+        public static void PlayEvolve()
+        {
+            PlayTonesAsync(new double[,] {
+                { 523.25, 70, 0.75 },
+                { 587.33, 70, 0.75 },
+                { 659.25, 70, 0.8 },
+                { 783.99, 70, 0.8 },
+                { 880.00, 75, 0.85 },
+                { 1046.50, 110, 0.9 },
+                { 1318.51, 220, 0.95 }
+            });
+        }
     }
 
     public class PetForm : Form
@@ -333,6 +352,7 @@ namespace PokePet
         private float _zzzCooldown = 0;
         private float _berryTimer = 0;
         private float _berryY = 0;
+        private float _evolveFlashTimer = 0;
         private bool _isHovering = false;
 
         // Speech bubble
@@ -345,6 +365,7 @@ namespace PokePet
         private ContextMenuStrip _menu;
         private ToolStripMenuItem _miHeader;
         private ToolStripMenuItem _miStats;
+        private ToolStripMenuItem _miEvolve;
         private ToolStripMenuItem _miSleep;
         private ToolStripMenuItem _miShiny;
         private ToolStripMenuItem _miSound;
@@ -418,68 +439,129 @@ namespace PokePet
             }
         }
 
-        private void InitSpeciesCatalog()
+        private void AddSp(int id, string name, string family, string moveName, ParticleKind particle, Color color, int[] evolvesTo, int evolveLevel, string cry)
         {
             _speciesList.Add(new PokemonSpecies(
-                25, "Pikachu", "Choque do Trovão", ParticleKind.Spark, Color.FromArgb(255, 210, 40),
-                new string[] { "Pika! Pika! ♥", "Pikaaa~ adorando!", "Chuuu! Faz mais carinho!", "Tô super feliz!" },
-                new string[] { "Pika... tô aqui no cantinho!", "Já bebeu água hoje?", "Bora focar, tô torcendo por você!", "Pika pi! Tudo tranquilo?" },
-                new string[] { "PIKAAAA-CHUUU!! ⚡", "Choque do Trovão!!" }
+                id, name, family, moveName, particle, color, evolvesTo, evolveLevel,
+                new string[] {
+                    cry + "! ♥",
+                    name + " adorou o carinho!",
+                    cry + "~ tô super feliz!",
+                    "Faz mais carinho! ♥"
+                },
+                new string[] {
+                    cry + "... tô aqui no cantinho!",
+                    "Já bebeu água hoje?",
+                    name + " tá torcendo por você!",
+                    "Bora focar, você manda bem!"
+                },
+                new string[] {
+                    name.ToUpper() + "!! " + moveName + "!",
+                    cry + "!! " + moveName + "!!"
+                }
             ));
-            _speciesList.Add(new PokemonSpecies(
-                4, "Charmander", "Brasa", ParticleKind.Flame, Color.FromArgb(255, 115, 45),
-                new string[] { "Char! Char! ♥", "Minha chama tá forte hoje!", "Oba, carinho!", "Quentinho e feliz!" },
-                new string[] { "Char... mantendo o fogo aceso!", "Se precisar de energia, tô aqui!", "Bora mandar ver hoje!", "Não esquece de descansar!" },
-                new string[] { "CHARMANDER!! Brasa!", "Fogo total!!" }
-            ));
-            _speciesList.Add(new PokemonSpecies(
-                1, "Bulbasaur", "Folha Navalha", ParticleKind.Leaf, Color.FromArgb(80, 200, 110),
-                new string[] { "Bulba! Bulba! ♥", "Saur~ que delícia!", "Tô me sentindo ótimo!", "Adoro quando você passa aqui!" },
-                new string[] { "Bulba... curtindo a paz do cantinho.", "Respira fundo e segue firme!", "Solzinho imaginário tá bom...", "Já tomou uma aguinha?" },
-                new string[] { "BULBASAUR!! Folha Navalha!", "Natureza em ação!" }
-            ));
-            _speciesList.Add(new PokemonSpecies(
-                7, "Squirtle", "Jato de Bolhas", ParticleKind.Bubble, Color.FromArgb(70, 180, 255),
-                new string[] { "Squirtle! Squirtle! ♥", "Tamo junto!", "Que carinho maneiro!", "Tô na maior boa!" },
-                new string[] { "Squirtle... lembra de beber água!", "Só de boas no cantinho.", "Esquadrão Squirtle na área!", "Mandando bem demais!" },
-                new string[] { "SQUIRTLE!! Bolhas!", "Hora de refrescar!" }
-            ));
-            _speciesList.Add(new PokemonSpecies(
-                133, "Eevee", "Estrela Cadente", ParticleKind.Star, Color.FromArgb(215, 155, 95),
-                new string[] { "Vee! Vee! ♥", "Eeevee~ que fofo!", "Rabo abanando de alegria!", "Adorei!!" },
-                new string[] { "Vee... o que vamos fazer agora?", "Tô aqui te fazendo companhia!", "Em qual será que eu evoluo?", "Pausa pra esticar as costas!" },
-                new string[] { "EEVEE!! Estrela Cadente!", "Brilho máximo!" }
-            ));
-            _speciesList.Add(new PokemonSpecies(
-                94, "Gengar", "Bola Sombria", ParticleKind.Ghost, Color.FromArgb(165, 105, 240),
-                new string[] { "Gengaaar! Hehe ♥", "Haha, até fantasma gosta de carinho!", "Buu! Brincadeira~", "Tô de bom humor hoje!" },
-                new string[] { "Hehehe... só observando seu PC.", "Relaxa, não vou assustar seus arquivos!", "Cantinho bem confortável esse.", "Bora terminar essas tarefas!" },
-                new string[] { "GENGAAAR!! Bola Sombria!", "Hehehe, toma essa!" }
-            ));
-            _speciesList.Add(new PokemonSpecies(
-                143, "Snorlax", "Descanso Épico", ParticleKind.Zzz, Color.FromArgb(95, 160, 195),
-                new string[] { "Snooor... ♥", "Hmm... que carinho bom...", "Tem alguma berry aí?", "Zzz... ops, acordei feliz!" },
-                new string[] { "Snor... pensando em comida.", "Fazer uma pausa faz bem viu...", "Esse cantinho é perfeito pra cochilar.", "Já almoçou direitinho?" },
-                new string[] { "SNORLAAAX!! Hiper Bocejo!", "Impacto fofinho!" }
-            ));
-            _speciesList.Add(new PokemonSpecies(
-                39, "Jigglypuff", "Canção", ParticleKind.Note, Color.FromArgb(255, 145, 195),
-                new string[] { "Jiggly~ ♥", "Puff! Obrigada pelo carinho!", "Vou cantar pra você!", "Que alegria!!" },
-                new string[] { "Jiggly... ♪♫ lá lá lá...", "Se dormir, não vou rabiscar sua tela!", "Ritmo bom hoje!", "Tô aqui cantando baixinho ♪" },
-                new string[] { "Jigglypuff~ ♪♫", "Show particular no cantinho!" }
-            ));
-            _speciesList.Add(new PokemonSpecies(
-                258, "Mudkip", "Jato d'Água", ParticleKind.Bubble, Color.FromArgb(65, 170, 245),
-                new string[] { "Mud! Kip! ♥", "Kip kip! Que legal!", "Fiquei super animado!", "Obaaa!!" },
-                new string[] { "Mudkip... de olho em tudo!", "Você gosta de Mudkips?", "Hidrate-se! Kip!", "Tô pronto pra aventura!" },
-                new string[] { "MUDKIP!! Jato d'Água!", "Splash!!" }
-            ));
-            _speciesList.Add(new PokemonSpecies(
-                151, "Mew", "Psíquico", ParticleKind.Star, Color.FromArgb(255, 160, 215),
-                new string[] { "Mew! Mew! ♥", "Flutuando de felicidade!", "Mew~ que carinho mágico!", "Adorei!" },
-                new string[] { "Mew... flutuando no seu cantinho.", "Um pouco de magia pro seu dia!", "Curioso com o que você tá fazendo...", "Mew~ tudo vai dar certo!" },
-                new string[] { "MEW!! Brilho Psíquico!", "Magia pura!!" }
-            ));
+        }
+
+        private void InitSpeciesCatalog()
+        {
+            // Linha Pikachu
+            string fPika = "Linha Pikachu (Pichu → Raichu)";
+            AddSp(172, "Pichu", fPika, "Choquezinho", ParticleKind.Spark, Color.FromArgb(255, 225, 90), new int[] { 25 }, 3, "Pichu");
+            AddSp(25, "Pikachu", fPika, "Choque do Trovão", ParticleKind.Spark, Color.FromArgb(255, 210, 40), new int[] { 26 }, 5, "Pika! Pika");
+            AddSp(26, "Raichu", fPika, "Trovão Máximo", ParticleKind.Spark, Color.FromArgb(245, 165, 35), null, 0, "Raaai-chu");
+
+            // Linha Charmander
+            string fChar = "Linha Charmander (→ Charizard)";
+            AddSp(4, "Charmander", fChar, "Brasa", ParticleKind.Flame, Color.FromArgb(255, 115, 45), new int[] { 5 }, 3, "Char! Char");
+            AddSp(5, "Charmeleon", fChar, "Lança-Chamas", ParticleKind.Flame, Color.FromArgb(235, 70, 40), new int[] { 6 }, 5, "Charmeleon");
+            AddSp(6, "Charizard", fChar, "Explosão de Fogo", ParticleKind.Flame, Color.FromArgb(255, 95, 30), null, 0, "ROAAAR");
+
+            // Linha Bulbasaur
+            string fBulba = "Linha Bulbasaur (→ Venusaur)";
+            AddSp(1, "Bulbasaur", fBulba, "Folha Navalha", ParticleKind.Leaf, Color.FromArgb(80, 200, 110), new int[] { 2 }, 3, "Bulba! Saur");
+            AddSp(2, "Ivysaur", fBulba, "Chicote de Vinha", ParticleKind.Leaf, Color.FromArgb(65, 185, 115), new int[] { 3 }, 5, "Ivy-saur");
+            AddSp(3, "Venusaur", fBulba, "Raio Solar", ParticleKind.Leaf, Color.FromArgb(55, 175, 95), null, 0, "Venu-saur");
+
+            // Linha Squirtle
+            string fSquirt = "Linha Squirtle (→ Blastoise)";
+            AddSp(7, "Squirtle", fSquirt, "Jato de Bolhas", ParticleKind.Bubble, Color.FromArgb(70, 180, 255), new int[] { 8 }, 3, "Squirtle");
+            AddSp(8, "Wartortle", fSquirt, "Pulso d'Água", ParticleKind.Bubble, Color.FromArgb(65, 150, 240), new int[] { 9 }, 5, "Wartortle");
+            AddSp(9, "Blastoise", fSquirt, "Hidro Bomba", ParticleKind.Bubble, Color.FromArgb(45, 125, 230), null, 0, "Blastoise");
+
+            // Linha Eevee
+            string fEevee = "Linha Eevee (6 formas)";
+            AddSp(133, "Eevee", fEevee, "Estrela Cadente", ParticleKind.Star, Color.FromArgb(215, 155, 95), new int[] { 134, 135, 136, 196, 197 }, 3, "Vee! Vee");
+            AddSp(134, "Vaporeon", fEevee, "Jato d'Água", ParticleKind.Bubble, Color.FromArgb(75, 190, 240), null, 0, "Vapo-reon");
+            AddSp(135, "Jolteon", fEevee, "Relâmpago", ParticleKind.Spark, Color.FromArgb(255, 225, 55), null, 0, "Jolt-eon");
+            AddSp(136, "Flareon", fEevee, "Labareda", ParticleKind.Flame, Color.FromArgb(245, 105, 45), null, 0, "Flare-on");
+            AddSp(196, "Espeon", fEevee, "Psíquico", ParticleKind.Star, Color.FromArgb(215, 145, 235), null, 0, "Espe-on");
+            AddSp(197, "Umbreon", fEevee, "Pulso Sombrio", ParticleKind.Ghost, Color.FromArgb(120, 130, 185), null, 0, "Umbre-on");
+
+            // Linha Gengar
+            string fGeng = "Linha Gengar (Gastly → Gengar)";
+            AddSp(92, "Gastly", fGeng, "Sombra Noturna", ParticleKind.Ghost, Color.FromArgb(150, 95, 220), new int[] { 93 }, 3, "Gastly~");
+            AddSp(93, "Haunter", fGeng, "Garra Sombria", ParticleKind.Ghost, Color.FromArgb(165, 100, 235), new int[] { 94 }, 5, "Haunt-hehe");
+            AddSp(94, "Gengar", fGeng, "Bola Sombria", ParticleKind.Ghost, Color.FromArgb(155, 85, 240), null, 0, "Gengaaar");
+
+            // Linha Dragonite
+            string fDrag = "Linha Dragonite (Dratini → Dragonite)";
+            AddSp(147, "Dratini", fDrag, "Fúria do Dragão", ParticleKind.Bubble, Color.FromArgb(105, 165, 245), new int[] { 148 }, 3, "Dratini~");
+            AddSp(148, "Dragonair", fDrag, "Pulso do Dragão", ParticleKind.Star, Color.FromArgb(95, 175, 250), new int[] { 149 }, 5, "Dragonair");
+            AddSp(149, "Dragonite", fDrag, "Hiper Raio", ParticleKind.Flame, Color.FromArgb(245, 165, 70), null, 0, "Dragonite");
+
+            // Linha Gyarados
+            string fGyara = "Linha Gyarados (Magikarp → Gyarados)";
+            AddSp(129, "Magikarp", fGyara, "Splash Épico", ParticleKind.Bubble, Color.FromArgb(245, 105, 65), new int[] { 130 }, 4, "Karp! Karp");
+            AddSp(130, "Gyarados", fGyara, "Hidro Bomba", ParticleKind.Bubble, Color.FromArgb(55, 150, 245), null, 0, "GYARADOS");
+
+            // Iniciais de Hoenn
+            string fMud = "Linha Mudkip (→ Swampert)";
+            AddSp(258, "Mudkip", fMud, "Jato d'Água", ParticleKind.Bubble, Color.FromArgb(65, 170, 245), new int[] { 259 }, 3, "Mud! Kip");
+            AddSp(259, "Marshtomp", fMud, "Tiro de Lama", ParticleKind.Bubble, Color.FromArgb(80, 160, 225), new int[] { 260 }, 5, "Marsh!");
+            AddSp(260, "Swampert", fMud, "Hidro Canhão", ParticleKind.Bubble, Color.FromArgb(60, 140, 225), null, 0, "Swampert");
+
+            string fTorch = "Linha Torchic (→ Blaziken)";
+            AddSp(255, "Torchic", fTorch, "Brasa", ParticleKind.Flame, Color.FromArgb(255, 145, 50), new int[] { 256 }, 3, "Chic! Chic");
+            AddSp(256, "Combusken", fTorch, "Chute Duplo", ParticleKind.Flame, Color.FromArgb(245, 105, 45), new int[] { 257 }, 5, "Combusken");
+            AddSp(257, "Blaziken", fTorch, "Chute Flamejante", ParticleKind.Flame, Color.FromArgb(235, 65, 45), null, 0, "Blaziken");
+
+            string fTree = "Linha Treecko (→ Sceptile)";
+            AddSp(252, "Treecko", fTree, "Absorver", ParticleKind.Leaf, Color.FromArgb(95, 205, 95), new int[] { 253 }, 3, "Treecko");
+            AddSp(253, "Grovyle", fTree, "Lâmina de Folha", ParticleKind.Leaf, Color.FromArgb(75, 195, 90), new int[] { 254 }, 5, "Grovyle");
+            AddSp(254, "Sceptile", fTree, "Tempestade de Folhas", ParticleKind.Leaf, Color.FromArgb(55, 180, 85), null, 0, "Sceptile");
+
+            // Linha Cyndaquil
+            string fCynd = "Linha Cyndaquil (→ Typhlosion)";
+            AddSp(155, "Cyndaquil", fCynd, "Brasa", ParticleKind.Flame, Color.FromArgb(255, 130, 50), new int[] { 156 }, 3, "Cynda~");
+            AddSp(156, "Quilava", fCynd, "Roda de Fogo", ParticleKind.Flame, Color.FromArgb(245, 105, 45), new int[] { 157 }, 5, "Quilava");
+            AddSp(157, "Typhlosion", fCynd, "Erupção", ParticleKind.Flame, Color.FromArgb(245, 85, 35), null, 0, "Typhlosion");
+
+            // Lucario & Gardevoir
+            string fFav = "Lucario & Gardevoir";
+            AddSp(447, "Riolu", fFav, "Palma de Força", ParticleKind.Star, Color.FromArgb(75, 150, 235), new int[] { 448 }, 4, "Riolu!");
+            AddSp(448, "Lucario", fFav, "Esfera de Aura", ParticleKind.Star, Color.FromArgb(65, 135, 235), null, 0, "Lucario");
+            AddSp(280, "Ralts", fFav, "Confusão", ParticleKind.Star, Color.FromArgb(125, 215, 150), new int[] { 281 }, 3, "Ralts~");
+            AddSp(281, "Kirlia", fFav, "Feixe Psíquico", ParticleKind.Star, Color.FromArgb(115, 210, 155), new int[] { 282 }, 5, "Kirlia~");
+            AddSp(282, "Gardevoir", fFav, "Brilho Lunar", ParticleKind.Star, Color.FromArgb(110, 215, 165), null, 0, "Gardevoir");
+
+            // Clássicos de Kanto
+            string fClass = "Clássicos de Kanto";
+            AddSp(143, "Snorlax", fClass, "Descanso Épico", ParticleKind.Zzz, Color.FromArgb(95, 160, 195), null, 0, "Snooor");
+            AddSp(39, "Jigglypuff", fClass, "Canção", ParticleKind.Note, Color.FromArgb(255, 145, 195), new int[] { 40 }, 4, "Jiggly~");
+            AddSp(40, "Wigglytuff", fClass, "Voz Hiper", ParticleKind.Note, Color.FromArgb(255, 130, 185), null, 0, "Wiggly~");
+            AddSp(54, "Psyduck", fClass, "Confusão", ParticleKind.Bubble, Color.FromArgb(250, 205, 70), new int[] { 55 }, 4, "Psy-ay-ay");
+            AddSp(55, "Golduck", fClass, "Hidro Bomba", ParticleKind.Bubble, Color.FromArgb(65, 155, 235), null, 0, "Golduck");
+            AddSp(52, "Meowth", fClass, "Dia de Pagamento", ParticleKind.Star, Color.FromArgb(240, 215, 150), new int[] { 53 }, 4, "Meowth!");
+            AddSp(53, "Persian", fClass, "Corte Rápido", ParticleKind.Star, Color.FromArgb(235, 205, 145), null, 0, "Persian");
+            AddSp(58, "Growlithe", fClass, "Roda de Fogo", ParticleKind.Flame, Color.FromArgb(245, 120, 45), new int[] { 59 }, 4, "Au! Growl");
+            AddSp(59, "Arcanine", fClass, "Velocidade Extrema", ParticleKind.Flame, Color.FromArgb(250, 110, 35), null, 0, "Arcanine");
+
+            // Lendários
+            string fLeg = "Lendários";
+            AddSp(151, "Mew", fLeg, "Psíquico", ParticleKind.Star, Color.FromArgb(255, 160, 215), null, 0, "Mew! Mew");
+            AddSp(150, "Mewtwo", fLeg, "Golpe Psíquico", ParticleKind.Ghost, Color.FromArgb(175, 120, 235), null, 0, "Mewtwo");
+            AddSp(249, "Lugia", fLeg, "Aero Explosão", ParticleKind.Bubble, Color.FromArgb(145, 190, 245), null, 0, "Lugiaaa");
+            AddSp(384, "Rayquaza", fLeg, "Ascensão do Dragão", ParticleKind.Leaf, Color.FromArgb(65, 205, 115), null, 0, "RAYQUAZA");
         }
 
         private PokemonSpecies FindSpecies(int id)
@@ -843,18 +925,30 @@ namespace PokePet
             _miSleep.Click += delegate { ToggleSleep(); };
             _menu.Items.Add(_miSleep);
 
+            _miEvolve = new ToolStripMenuItem("Evoluir! ★");
+            _miEvolve.Font = new Font(_menu.Font, FontStyle.Bold);
+            _menu.Items.Add(_miEvolve);
+
             _menu.Items.Add(new ToolStripSeparator());
 
-            // Pokemon switcher
-            ToolStripMenuItem miSwitch = new ToolStripMenuItem("Trocar Pokémon");
+            // Pokemon switcher grouped by evolution family
+            ToolStripMenuItem miSwitch = new ToolStripMenuItem("Trocar Pokémon (56)");
+            Dictionary<string, ToolStripMenuItem> familyMenus = new Dictionary<string, ToolStripMenuItem>();
             for (int i = 0; i < _speciesList.Count; i++)
             {
                 PokemonSpecies sp = _speciesList[i];
-                ToolStripMenuItem item = new ToolStripMenuItem(sp.Name);
+                ToolStripMenuItem famMenu;
+                if (!familyMenus.TryGetValue(sp.Family, out famMenu))
+                {
+                    famMenu = new ToolStripMenuItem(sp.Family);
+                    familyMenus[sp.Family] = famMenu;
+                    miSwitch.DropDownItems.Add(famMenu);
+                }
+                ToolStripMenuItem item = new ToolStripMenuItem("#" + sp.Id.ToString("000") + "  " + sp.Name);
                 int capturedId = sp.Id;
                 item.Click += delegate { SelectPokemon(capturedId, true); };
                 _speciesMenuItems[sp.Id] = item;
-                miSwitch.DropDownItems.Add(item);
+                famMenu.DropDownItems.Add(item);
             }
             _menu.Items.Add(miSwitch);
 
@@ -1044,6 +1138,73 @@ namespace PokePet
             {
                 _trayIcon.Text = "PokePet: " + _currentSpecies.Name + " (Nv. " + _state.Level + ")";
             }
+
+            RefreshEvolveMenuItem();
+        }
+
+        private EventHandler _evolveSingleHandler = null;
+
+        private void RefreshEvolveMenuItem()
+        {
+            if (_miEvolve == null || _currentSpecies == null) return;
+            if (_evolveSingleHandler != null)
+            {
+                _miEvolve.Click -= _evolveSingleHandler;
+                _evolveSingleHandler = null;
+            }
+            _miEvolve.DropDownItems.Clear();
+
+            if (_currentSpecies.EvolvesTo == null || _currentSpecies.EvolvesTo.Length == 0)
+            {
+                _miEvolve.Visible = false;
+                return;
+            }
+
+            _miEvolve.Visible = true;
+            bool ready = (_state.Level >= _currentSpecies.EvolveLevel);
+            string readyTag = ready ? " (Pronto!)" : "";
+
+            if (_currentSpecies.EvolvesTo.Length == 1)
+            {
+                PokemonSpecies target = FindSpecies(_currentSpecies.EvolvesTo[0]);
+                _miEvolve.Text = "Evoluir para " + target.Name + " ★" + readyTag;
+                int targetId = target.Id;
+                _evolveSingleHandler = delegate { DoEvolve(targetId); };
+                _miEvolve.Click += _evolveSingleHandler;
+            }
+            else
+            {
+                _miEvolve.Text = "Evoluir " + _currentSpecies.Name + " para... ★" + readyTag;
+                for (int i = 0; i < _currentSpecies.EvolvesTo.Length; i++)
+                {
+                    PokemonSpecies target = FindSpecies(_currentSpecies.EvolvesTo[i]);
+                    ToolStripMenuItem sub = new ToolStripMenuItem(target.Name);
+                    int targetId = target.Id;
+                    sub.Click += delegate { DoEvolve(targetId); };
+                    _miEvolve.DropDownItems.Add(sub);
+                }
+            }
+        }
+
+        private void DoEvolve(int targetId)
+        {
+            string oldName = _currentSpecies.Name;
+            PokemonSpecies next = FindSpecies(targetId);
+            _isSleeping = false;
+            _currentSpecies = next;
+            _state.PokemonId = next.Id;
+            _state.Happiness = 100;
+            _state.Energy = 100;
+            _evolveFlashTimer = 1.15f;
+            _hopVy = -9.0f;
+            _squash = 0.72f;
+            LoadSpriteFrames();
+            UpdateMenuChecks();
+            ShowSpeech("Parabéns! " + oldName + " evoluiu para " + next.Name + "!", 5.0f);
+            SpawnParticles(ParticleKind.Star, 18, Color.Gold);
+            SpawnParticles(next.SpecialParticle, 10, next.AccentColor);
+            if (_state.SoundEnabled) SoundSynth.PlayEvolve();
+            SaveState();
         }
 
         private void SetBehavior(BehaviorMode mode)
@@ -1105,7 +1266,14 @@ namespace PokePet
                 _state.Happiness = 100;
                 _state.Energy = Math.Min(100, _state.Energy + 20);
                 _hopVy = -8.5f;
-                ShowSpeech("SUBIU DE NÍVEL! Agora Nv. " + _state.Level + "!", 4.5f);
+                if (_currentSpecies.EvolvesTo != null && _currentSpecies.EvolvesTo.Length > 0 && _state.Level >= _currentSpecies.EvolveLevel)
+                {
+                    ShowSpeech("Nv. " + _state.Level + "! " + _currentSpecies.Name + " já pode evoluir! (Clique direito)", 5.5f);
+                }
+                else
+                {
+                    ShowSpeech("SUBIU DE NÍVEL! Agora Nv. " + _state.Level + "!", 4.5f);
+                }
                 SpawnParticles(ParticleKind.Star, 14, Color.Gold);
                 if (_state.SoundEnabled) SoundSynth.PlayLevelUp();
             }
@@ -1345,6 +1513,12 @@ namespace PokePet
                 _berryTimer -= dt;
                 _berryY += 55f * dt;
                 if (_berryY > 0) _berryY = 0;
+            }
+
+            if (_evolveFlashTimer > 0)
+            {
+                _evolveFlashTimer -= dt;
+                if (_evolveFlashTimer < 0) _evolveFlashTimer = 0;
             }
 
             // Speech countdown
@@ -1612,6 +1786,22 @@ namespace PokePet
                         using (SolidBrush shadowBrush = new SolidBrush(Color.FromArgb((int)(70 * shadowFactor), 15, 20, 35)))
                         {
                             g.FillEllipse(shadowBrush, shadowX, shadowY, shadowW, shadowH);
+                        }
+                    }
+
+                    // Evolution radiant golden aura behind sprite
+                    if (_evolveFlashTimer > 0)
+                    {
+                        float auraFrac = Clamp(_evolveFlashTimer / 1.15f, 0f, 1f);
+                        float pulse = 1.0f + (float)Math.Sin(_animClock * 22.0) * 0.14f;
+                        float auraR = Math.Max(scaledW, scaledH) * 0.72f * pulse;
+                        float acx = spriteX + scaledW / 2f;
+                        float acy = spriteY + scaledH / 2f;
+                        using (SolidBrush outerGlow = new SolidBrush(Color.FromArgb((int)(145 * auraFrac), 255, 220, 80)))
+                        using (SolidBrush innerGlow = new SolidBrush(Color.FromArgb((int)(195 * auraFrac), 255, 255, 235)))
+                        {
+                            g.FillEllipse(outerGlow, acx - auraR, acy - auraR, auraR * 2, auraR * 2);
+                            g.FillEllipse(innerGlow, acx - auraR * 0.62f, acy - auraR * 0.62f, auraR * 1.24f, auraR * 1.24f);
                         }
                     }
 
